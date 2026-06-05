@@ -19,7 +19,7 @@ const SCENARIOS = [
 
 export default function App() {
   const [welcomeScreen, setWelcomeScreen] = useState(true);
-  const [activeScenario, setActiveScenario] = useState(2); // Default to OBD Attack as a starting demo
+  const [activeScenario, setActiveScenario] = useState(2); // Start on OBD Attack (Scenario 2) as default
   const [currentStep, setCurrentStep] = useState(1);
   const [presentationMode, setPresentationMode] = useState(false);
   const [activeTab, setActiveTab] = useState('twin'); // 'twin' or 'health'
@@ -66,13 +66,24 @@ export default function App() {
             />
 
             <section className="center-display">
-              <VehicleTwin
-                activeScenario={activeScenario}
-                currentStep={currentStep}
-                selectedComponent={selectedComponent}
-                setSelectedComponent={setSelectedComponent}
-                activeTab={activeTab}
-              />
+              <div className="twin-view-container">
+                <VehicleTwin
+                  withSecureCan={false}
+                  activeScenario={activeScenario}
+                  currentStep={currentStep}
+                  selectedComponent={selectedComponent}
+                  setSelectedComponent={setSelectedComponent}
+                  activeTab={activeTab}
+                />
+                <VehicleTwin
+                  withSecureCan={true}
+                  activeScenario={activeScenario}
+                  currentStep={currentStep}
+                  selectedComponent={selectedComponent}
+                  setSelectedComponent={setSelectedComponent}
+                  activeTab={activeTab}
+                />
+              </div>
             </section>
 
             <InfoPanel
