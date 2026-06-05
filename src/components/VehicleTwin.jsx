@@ -8,7 +8,7 @@ export default function VehicleTwin({
   setSelectedComponent,
   activeTab
 }) {
-  // Determine highlight classes for each component
+  // Determine highlight classes for each component based on 15 steps
   const getComponentStatus = (compId) => {
     if (activeTab === 'health') {
       if (compId === 'battery') return 'warning'; // 72%
@@ -18,68 +18,47 @@ export default function VehicleTwin({
 
     // Scenario 1: Vehicle Theft
     if (activeScenario === 1) {
-      if (compId === 'bcm' && currentStep >= 2) {
-        return withSecureCan ? (currentStep >= 4 ? 'secure' : 'warning') : 'threat';
+      if (compId === 'bcm') {
+        if (currentStep === 4) return 'warning';
+        if (currentStep >= 5 && currentStep <= 6) return 'threat';
+        if (currentStep >= 7) return withSecureCan ? 'secure' : 'threat';
       }
     }
 
     // Scenario 2: OBD Attack
     if (activeScenario === 2) {
-      if (compId === 'obd' && currentStep >= 2) {
-        return withSecureCan ? 'secure' : 'threat';
+      if (compId === 'obd') {
+        if (currentStep >= 2 && currentStep <= 5) return 'warning';
+        if (currentStep >= 6) return withSecureCan ? 'secure' : 'threat';
       }
-      if (compId === 'bcm' && currentStep >= 3) {
-        return withSecureCan ? 'secure' : 'threat';
+      if (compId === 'bcm') {
+        if (currentStep >= 6) return withSecureCan ? 'secure' : 'threat';
       }
     }
 
-    // Scenario 3: CAN Injection
+    // Scenario 3: ECU Replacement (ABS)
     if (activeScenario === 3) {
-      if (compId === 'bcm' && currentStep >= 2) {
-        return withSecureCan ? 'secure' : 'threat';
-      }
-      if (compId === 'abs' && currentStep >= 3) {
-        return withSecureCan ? 'secure' : 'threat';
+      if (compId === 'abs') {
+        if (currentStep === 3) return 'removed';
+        if (currentStep === 4) return 'warning';
+        if (currentStep >= 5) return withSecureCan ? (currentStep >= 8 ? 'secure' : 'warning') : 'threat';
       }
     }
 
-    // Scenario 4: ECU Replacement
+    // Scenario 4: Service Scam (ABS)
     if (activeScenario === 4) {
       if (compId === 'abs') {
-        if (currentStep === 2) return 'removed';
-        if (currentStep >= 3) {
-          return withSecureCan ? (currentStep >= 4 ? 'secure' : 'warning') : 'threat';
-        }
+        if (currentStep >= 2 && currentStep <= 6) return 'warning';
+        if (currentStep >= 7) return withSecureCan ? 'secure' : 'warning';
       }
     }
 
-    // Scenario 5: Service Scam
+    // Scenario 5: Battery Failure
     if (activeScenario === 5) {
-      if (compId === 'abs') {
-        if (currentStep === 2) return 'warning';
-        if (currentStep >= 3) return withSecureCan ? 'secure' : 'warning';
-      }
-    }
-
-    // Scenario 6: Battery Failure
-    if (activeScenario === 6) {
       if (compId === 'battery') {
-        if (currentStep === 2) return 'warning';
-        if (currentStep >= 3) return withSecureCan ? 'secure' : 'threat';
-      }
-    }
-
-    // Scenario 7: Sensor Failure
-    if (activeScenario === 7) {
-      if (compId === 'sensor') {
-        if (currentStep >= 2) return withSecureCan ? 'secure' : 'threat';
-      }
-    }
-
-    // Scenario 8: Physical Tampering
-    if (activeScenario === 8) {
-      if (compId === 'bcm') {
-        if (currentStep >= 2) return withSecureCan ? 'secure' : 'threat';
+        if (currentStep === 2) return 'secure';
+        if (currentStep >= 3 && currentStep <= 5) return 'warning';
+        if (currentStep >= 6) return withSecureCan ? 'secure' : 'threat';
       }
     }
 
@@ -92,18 +71,48 @@ export default function VehicleTwin({
     }
   };
 
-  // Determine shake class for physical tampering
-  const isShaking = activeScenario === 8 && currentStep === 2;
+  // Calculate Threat Severity for WITHOUT SecureCAN (0% to 100%)
+  const getThreatSeverity = () => {
+    if (currentStep <= 2) return 0;
+    if (currentStep >= 7) return 100;
+    const map = { 3: 25, 4: 50, 5: 75, 6: 90 };
+    return map[currentStep] || 0;
+  };
+
+  // Calculate Protection Status for WITH SecureCAN
+  const getProtectionStatus = () => {
+    if (currentStep <= 2) return 'Protected';
+    if (currentStep >= 3 && currentStep <= 5) return 'Monitoring';
+    if (currentStep >= 6 && currentStep <= 7) return 'Investigating';
+    if (currentStep >= 8 && currentStep <= 11) return 'Blocking';
+    return 'Secured';
+  };
+
+  const threatSeverity = getThreatSeverity();
+  const protectionStatus = getProtectionStatus();
+  const isShaking = activeScenario === 1 && currentStep === 5;
 
   return (
     <div className={`twin-vehicle-card ${withSecureCan ? 'with' : 'without'}`}>
       <div className="twin-card-header">
-        <span className={`twin-card-title ${withSecureCan ? 'secure' : 'threat'}`}>
-          {withSecureCan ? 'Vehicle WITH SecureCAN' : 'Vehicle WITHOUT SecureCAN'}
-        </span>
-        <span className={`twin-card-badge ${withSecureCan ? 'secure' : 'threat'}`}>
-          {withSecureCan ? 'PROTECTED' : 'UNPROTECTED'}
-        </span>
+        {withSecureCan ? (
+          <>
+            <span className="twin-card-title secure">Vehicle WITH SecureCAN</span>
+            <span className={`protection-badge ${protectionStatus.toLowerCase()}`}>
+              {protectionStatus}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="twin-card-title threat">Vehicle WITHOUT SecureCAN</span>
+            <div className="meter-container">
+              <span className="meter-label">Threat Severity: {threatSeverity}%</span>
+              <div className="threat-meter-bar">
+                <div className="threat-meter-fill" style={{ width: `${threatSeverity}%` }}></div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <svg
@@ -112,7 +121,7 @@ export default function VehicleTwin({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* Ground lines */}
+        {/* Grid lines */}
         <path d="M 50,290 L 750,290" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
         <path d="M 50,310 L 750,310" stroke="rgba(255,255,255,0.03)" strokeWidth="1" />
 
@@ -134,17 +143,16 @@ export default function VehicleTwin({
         {/* Wheels */}
         <g>
           {/* Rear Wheel */}
-          <circle cx="180" cy="240" r="40" fill="#0c0c14" stroke="rgba(255,255,255,0.15)" strokeWidth="2.5" />
-          <circle cx="180" cy="240" r="20" fill="#171724" stroke="rgba(255,255,255,0.08)" />
-          {/* Wheel lock icon if theft blocked on right side */}
-          {activeScenario === 1 && currentStep >= 5 && withSecureCan && (
+          <circle cx="180" cy="240" r="40" fill="#0b0b12" stroke="rgba(255,255,255,0.12)" strokeWidth="2.5" />
+          <circle cx="180" cy="240" r="20" fill="#151522" stroke="rgba(255,255,255,0.06)" />
+          {activeScenario === 1 && currentStep >= 10 && withSecureCan && (
             <text x="180" y="246" textAnchor="middle" fill="#00e676" fontSize="18" fontWeight="bold">🔒</text>
           )}
 
           {/* Front Wheel */}
-          <circle cx="590" cy="240" r="40" fill="#0c0c14" stroke="rgba(255,255,255,0.15)" strokeWidth="2.5" />
-          <circle cx="590" cy="240" r="20" fill="#171724" stroke="rgba(255,255,255,0.08)" />
-          {activeScenario === 1 && currentStep >= 5 && withSecureCan && (
+          <circle cx="590" cy="240" r="40" fill="#0b0b12" stroke="rgba(255,255,255,0.12)" strokeWidth="2.5" />
+          <circle cx="590" cy="240" r="20" fill="#151522" stroke="rgba(255,255,255,0.06)" />
+          {activeScenario === 1 && currentStep >= 10 && withSecureCan && (
             <text x="590" y="246" textAnchor="middle" fill="#00e676" fontSize="18" fontWeight="bold">🔒</text>
           )}
         </g>
@@ -152,7 +160,7 @@ export default function VehicleTwin({
         {/* CAN Bus Network Lines */}
         <path
           className={`can-bus-line ${
-            activeScenario ? (withSecureCan && currentStep >= 4 ? 'secure' : 'threat') : 'active'
+            activeScenario ? (withSecureCan && currentStep >= 8 ? 'secure' : 'threat') : 'active'
           }`}
           d="M 120,220 H 260 L 360,180 L 580,120"
         />
@@ -213,62 +221,62 @@ export default function VehicleTwin({
 
         {/* SCENARIO OVERLAYS */}
 
-        {/* 1. Vehicle Theft - Key waves */}
-        {activeScenario === 1 && currentStep === 2 && (
+        {/* 1. Vehicle Theft - Thief figure and replay waves */}
+        {activeScenario === 1 && currentStep >= 3 && currentStep <= 8 && (
           <g>
-            <circle cx="280" cy="120" r="10" fill="none" stroke="#ff1744" strokeWidth="1.5" className="wave-pulse">
-              <animate attributeName="r" values="10;50" dur="1.5s" repeatCount="indefinite" />
-              <animate attributeName="opacity" values="1;0" dur="1.5s" repeatCount="indefinite" />
-            </circle>
-            <circle cx="280" cy="120" r="5" fill="#ff1744" />
-            <text x="280" y="105" fill="#ff1744" fontSize="11" fontWeight="bold" textAnchor="middle">🔑 Duplicated Key signal</text>
+            <text x="50" y="120" fontSize="32">🦹</text>
+            <text x="60" y="145" fill="#ff1744" fontSize="10" fontWeight="bold">Thief</text>
+            {currentStep >= 4 && (
+              <g>
+                <circle cx="90" cy="110" r="10" fill="none" stroke="#ff1744" strokeWidth="1.5">
+                  <animate attributeName="r" values="10;40" dur="1.5s" repeatCount="indefinite" />
+                  <animate attributeName="opacity" values="1;0" dur="1.5s" repeatCount="indefinite" />
+                </circle>
+              </g>
+            )}
           </g>
         )}
 
-        {/* 2. OBD Attack - Laptop plugged */}
-        {activeScenario === 2 && currentStep >= 2 && currentStep <= 5 && (
+        {/* 2. OBD Attack - Attacker plugged laptop */}
+        {activeScenario === 2 && currentStep >= 2 && currentStep <= 10 && (
           <g>
-            {/* Connection line */}
-            <path d="M 50,180 L 110,215" stroke="#ff1744" strokeWidth="2" strokeDasharray="3,3" />
-            {/* Laptop graphic */}
-            <rect x="15" y="140" width="50" height="35" rx="3" fill="#1b1b2a" stroke="#ff1744" strokeWidth="2" />
-            <line x1="10" y1="175" x2="70" y2="175" stroke="#ff1744" strokeWidth="3" />
-            <text x="40" y="162" fill="#ff1744" fontSize="16" textAnchor="middle">🦹</text>
+            {/* Cable */}
+            <path d="M 50,180 L 110,215" stroke="#ff1744" strokeWidth="1.5" strokeDasharray="3,3" />
+            {/* Laptop */}
+            <rect x="15" y="140" width="50" height="32" rx="3" fill="#12121e" stroke="#ff1744" strokeWidth="2" />
+            <line x1="10" y1="172" x2="70" y2="172" stroke="#ff1744" strokeWidth="3" />
+            <text x="40" y="160" fill="#ff1744" fontSize="15" textAnchor="middle">🦹</text>
 
-            {/* Packets flow */}
-            <circle r="4" fill={withSecureCan && currentStep >= 4 ? '#00e676' : '#ff1744'}>
-              <animateMotion
-                dur="1s"
-                repeatCount="indefinite"
-                path="M 50,180 L 110,215"
-              />
-            </circle>
+            {/* Injected packets flow */}
+            {currentStep >= 5 && (
+              <circle r="4" fill={withSecureCan && currentStep >= 8 ? '#00e676' : '#ff1744'}>
+                <animateMotion
+                  dur="1s"
+                  repeatCount="indefinite"
+                  path="M 50,180 L 110,215"
+                />
+              </circle>
+            )}
           </g>
         )}
 
-        {/* 3. CAN Injection - Red packets along line */}
-        {activeScenario === 3 && currentStep >= 2 && currentStep <= 5 && (
+        {/* 3. ECU Replacement - ECU removed or showing disconnect */}
+        {activeScenario === 3 && currentStep === 3 && (
           <g>
-            {/* Packets along line */}
-            <circle r="5" fill={withSecureCan && currentStep >= 4 ? '#00e676' : '#ff1744'}>
-              <animateMotion dur="1.2s" repeatCount="indefinite" path="M 120,220 H 260" />
-            </circle>
-            <circle r="5" fill={withSecureCan && currentStep >= 4 ? '#00e676' : '#ff1744'}>
-              <animateMotion dur="1.5s" repeatCount="indefinite" path="M 260,220 L 360,180" />
-            </circle>
+            <text x="550" y="90" fill="#ff1744" fontSize="18" fontWeight="bold">✂️ Disconnected</text>
           </g>
         )}
 
-        {/* 5. Service Scam - Mechanic bubble */}
-        {activeScenario === 5 && currentStep === 2 && (
+        {/* 4. Service Scam - Mechanic bubble */}
+        {activeScenario === 4 && currentStep >= 2 && currentStep <= 6 && (
           <g>
-            <rect x="480" y="20" width="160" height="40" rx="8" className="overlay-bubble threat" />
-            <text x="560" y="44" className="overlay-text text-red" textAnchor="middle">🔧 "ECU was replaced: $1500"</text>
+            <rect x="440" y="20" width="180" height="40" rx="8" className="overlay-bubble warning" />
+            <text x="530" y="44" className="overlay-text text-yellow" textAnchor="middle">🔧 "ECU swap required: $1500"</text>
           </g>
         )}
 
-        {/* 6. Battery Failure - Fails to start overlay */}
-        {activeScenario === 6 && currentStep >= 3 && !withSecureCan && (
+        {/* 5. Battery Degradation status overlay */}
+        {activeScenario === 5 && currentStep >= 6 && !withSecureCan && (
           <g>
             <circle cx="650" cy="150" r="30" fill="rgba(255, 23, 68, 0.15)" stroke="#ff1744" strokeWidth="2" />
             <text x="650" y="155" textAnchor="middle" fill="#ff1744" fontSize="18" fontWeight="bold">❌</text>
@@ -276,38 +284,30 @@ export default function VehicleTwin({
           </g>
         )}
 
-        {/* 8. Physical Tampering - Wire disconnected */}
-        {activeScenario === 8 && currentStep >= 2 && (
-          <g>
-            <path d="M 310,170 Q 290,160 270,180" stroke="#ff1744" strokeWidth="2.5" />
-            <text x="270" y="155" fill="#ff1744" fontSize="18">⚡</text>
-          </g>
-        )}
-
         {/* RESPONSE OVERLAYS (WITH SECURECAN SIDE ONLY) */}
         {withSecureCan && (
           <g>
             {/* Green Shield overlay for protection states */}
-            {((activeScenario === 2 || activeScenario === 3 || activeScenario === 8 || activeScenario === 1) && currentStep >= 4) && (
+            {((activeScenario === 1 || activeScenario === 2 || activeScenario === 3) && currentStep >= 8) && (
               <g>
-                <circle cx="350" cy="170" r="30" fill="rgba(0, 230, 118, 0.15)" stroke="#00e676" strokeWidth="2" />
+                <circle cx="350" cy="170" r="30" fill="rgba(0, 230, 118, 0.12)" stroke="#00e676" strokeWidth="2" />
                 <text x="350" y="178" textAnchor="middle" fill="#00e676" fontSize="22">🛡️</text>
               </g>
             )}
 
-            {/* Battery Warning Recommendation */}
-            {activeScenario === 6 && currentStep >= 4 && (
+            {/* Battery Warning recommendation */}
+            {activeScenario === 5 && currentStep >= 10 && (
               <g>
                 <rect x="290" y="170" width="160" height="35" rx="6" className="overlay-bubble warning" />
-                <text x="370" y="192" fill="#ffb300" fontSize="10" fontWeight="bold" textAnchor="middle">⚠️ Replace Battery soon</text>
+                <text x="370" y="192" fill="#ffab00" fontSize="10" fontWeight="bold" textAnchor="middle">⚠️ Replace Battery soon</text>
               </g>
             )}
 
-            {/* ECU replacement match ledger verification */}
-            {activeScenario === 5 && currentStep >= 3 && (
+            {/* Service Scam matched ledger verification */}
+            {activeScenario === 4 && currentStep >= 11 && (
               <g>
-                <rect x="460" y="20" width="180" height="40" rx="8" className="overlay-bubble secure" />
-                <text x="550" y="44" fill="#00e676" fontSize="11" fontWeight="bold" textAnchor="middle">✅ Signature Matches ledger</text>
+                <rect x="420" y="20" width="220" height="40" rx="8" className="overlay-bubble secure" />
+                <text x="530" y="44" fill="#00e676" fontSize="11" fontWeight="bold" textAnchor="middle">✅ ECU signatures match cloud history</text>
               </g>
             )}
           </g>
@@ -317,18 +317,18 @@ export default function VehicleTwin({
         {!withSecureCan && (
           <g>
             {/* Attack Success alerts */}
-            {((activeScenario === 2 || activeScenario === 3 || activeScenario === 1) && currentStep >= 3) && (
+            {((activeScenario === 1 || activeScenario === 2) && currentStep >= 7) && (
               <g>
                 <rect x="300" y="145" width="160" height="40" rx="8" className="overlay-bubble threat" />
-                <text x="380" y="169" fill="#ff1744" fontSize="11" fontWeight="bold" textAnchor="middle">🔓 Attack Succeeded</text>
+                <text x="380" y="169" fill="#ff1744" fontSize="11" fontWeight="bold" textAnchor="middle">🔓 Hack Succeeded</text>
               </g>
             )}
 
             {/* ECU Replacement unaware */}
-            {activeScenario === 4 && currentStep >= 3 && (
+            {activeScenario === 3 && currentStep >= 7 && (
               <g>
                 <rect x="460" y="30" width="180" height="35" rx="8" className="overlay-bubble warning" />
-                <text x="550" y="52" fill="#ffb300" fontSize="10" fontWeight="bold" textAnchor="middle">⚠️ Unknown Part Active</text>
+                <text x="550" y="52" fill="#ffab00" fontSize="10" fontWeight="bold" textAnchor="middle">⚠️ Unknown Part Active</text>
               </g>
             )}
           </g>

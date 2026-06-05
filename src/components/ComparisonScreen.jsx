@@ -1,77 +1,106 @@
 import React from 'react';
 
-const features = [
-  'Cyber Attack Detection',
-  'OBD Port Protection',
-  'CAN Bus Firewall',
-  'ECU Verification',
-  'Part Theft Detection',
-  'Maintenance Monitoring',
-  'Service Scam Verification',
-  'Privacy Protection',
-];
+export default function ComparisonScreen({ activeScenario, onReset }) {
+  const comparisonData = {
+    1: { // Vehicle Theft
+      without: [
+        '🔓 Door locks bypassed instantly via replay signal',
+        '🔑 Unauthorized duplicate key commands accepted',
+        '🤫 No warning generated or user notification',
+        '🚗 Vehicle stolen within 45 seconds (100% loss)'
+      ],
+      with: [
+        '🔐 Cryptographic signature verification challenged',
+        '❌ Replayed duplicate key signal rejected',
+        '🚨 User alerted via app alert notification',
+        '🛡️ Vehicle ignition locked down (0% loss)'
+      ]
+    },
+    2: { // OBD Attack
+      without: [
+        '🔓 Full gateway access granted to laptop tool',
+        '🔍 Hacker scans internal vehicle command buses',
+        '💾 Remote diagnostic flashing bypassed',
+        '💀 Vehicle control systems fully compromised'
+      ],
+      with: [
+        '🔑 Cryptographic handshake requested at port',
+        '❌ Non-signed external connections dropped',
+        '📝 Threat source and ID logged on secure firewall',
+        '🛡️ Internal network isolated and secured'
+      ]
+    },
+    3: { // ECU Replacement
+      without: [
+        '🔓 Counterfeit ABS ECU connected successfully',
+        '👾 Malware code active on stability controllers',
+        '🤫 Safety sensors bypassed silently',
+        '🚨 Driver unaware of braking hazard'
+      ],
+      with: [
+        '⚡ Secure boot hardware verification executed',
+        '❌ Fingerprint mismatch flagged instantly',
+        '🔒 Compromised ABS module fully isolated',
+        '🛡️ Ignition disabled to prevent unsafe start'
+      ]
+    },
+    4: { // Service Scam
+      without: [
+        '🔧 Mechanic falsely claims ECU replacement',
+        '🤷 No hardware signature ledger is available',
+        '📈 Fraudulent diagnostics accepted blindly',
+        '💸 Driver billed $1,500 for fake parts'
+      ],
+      with: [
+        '💾 Digital twin fetches cryptographic history',
+        '🔍 Component signature matches original ledger',
+        '❌ False claim detected and exposed',
+        '🛡️ Genuine original part verified successfully'
+      ]
+    },
+    5: { // Battery Failure
+      without: [
+        '📉 Silent cell capacity degradation occurs',
+        '💀 Sudden battery shutdown on busy road',
+        '🚗 Stranded and requiring emergency tow',
+        '💸 Unexpected replacement and recovery fees'
+      ],
+      with: [
+        '📊 Continuous impedance telemetry analyzed',
+        '📈 Capacity degradation curve calculated',
+        ' Proactive alert: "Replace in 180 days"',
+        '🛡️ Scheduled replacement prevents failure'
+      ]
+    }
+  };
 
-const AnimatedCheck = () => (
-  <span className='animated-check'>
-    <svg viewBox='0 0 24 24' fill='none' stroke='#00e676' strokeWidth='3' strokeLinecap='round' strokeLinejoin='round'>
-      <path className='checkmark-path' d='M4 12 L10 18 L20 6' />
-    </svg>
-  </span>
-);
+  const data = comparisonData[activeScenario] || comparisonData[2];
 
-const AnimatedCross = () => (
-  <span className='animated-cross'>
-    <svg viewBox='0 0 24 24' fill='none' stroke='#ff1744' strokeWidth='3' strokeLinecap='round' strokeLinejoin='round'>
-      <path className='cross-path' d='M6 6 L18 18' />
-      <path className='cross-path' d='M18 6 L6 18' />
-    </svg>
-  </span>
-);
-
-export default function ComparisonScreen({ onReset }) {
   return (
-    <div className='comparison-screen'>
-      <h2>
-        The <span>SecureCAN</span> Advantage
-      </h2>
-
-      <table className='comparison-table'>
-        <thead>
-          <tr>
-            <th>Feature</th>
-            <th>Without SecureCAN</th>
-            <th>With SecureCAN</th>
-          </tr>
-        </thead>
-        <tbody>
-          {features.map((feature, index) => (
-            <tr
-              key={feature}
-              style={{
-                animation: 'fadeInUp 0.5s ease forwards',
-                animationDelay: `${index * 0.12}s`,
-                opacity: 0,
-              }}
-            >
-              <td>{feature}</td>
-              <td>
-                <AnimatedCross />
-              </td>
-              <td>
-                <AnimatedCheck />
-              </td>
-            </tr>
+    <div className="comparison-container">
+      <div className="comparison-card without">
+        <div className="comparison-title threat">Without SecureCAN</div>
+        <div className="flex flex-col gap-md mt-md">
+          {data.without.map((item, idx) => (
+            <div key={idx} className="comparison-item text-secondary">
+              <span className="comparison-icon">🔴</span>
+              <span>{item}</span>
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </div>
 
-      <button className='btn btn-primary' onClick={onReset}>
-        🔄 Restart Simulation
-      </button>
-
-      <p style={{ marginTop: '1.5rem', color: '#888', fontSize: '0.9rem' }}>
-        SecureCAN — Because your vehicle deserves better security.
-      </p>
+      <div className="comparison-card with">
+        <div className="comparison-title secure">With SecureCAN</div>
+        <div className="flex flex-col gap-md mt-md">
+          {data.with.map((item, idx) => (
+            <div key={idx} className="comparison-item text-green">
+              <span className="comparison-icon">🟢</span>
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
